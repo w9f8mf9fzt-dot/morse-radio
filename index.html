@@ -2,9 +2,14 @@
 <html lang="sv">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101a20">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Morse Radio">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Morse Radio — lyssna och träna</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <style>
     :root {
       color-scheme: dark;
@@ -97,7 +102,7 @@
     .bottom-stream, .bottom-news { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .bottom-stream audio { display: block; width: 100%; min-width: 150px; height: 42px; }
     .bottom-stop { flex: 0 0 auto; }
-    .bottom-news-controls { display: flex; gap: 8px; }
+    .bottom-news-controls { display: flex; flex-wrap: wrap; gap: 8px; }
     .bottom-progress { display: grid; grid-template-columns: minmax(100px, 1fr) auto; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; }
     .bottom-progress progress { display: block; width: 100%; height: 8px; accent-color: var(--accent); }
     .bottom-progress span { color: var(--muted); font-size: .78rem; white-space: nowrap; }
@@ -133,6 +138,8 @@
       .news-bottomline { align-items: flex-start; }
       .bottom-news { flex-wrap: wrap; }
       .bottom-progress { flex-basis: 100%; }
+      .bottom-news-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+      .bottom-news-controls .news-button { width: 100%; }
     }
     @media (max-width: 420px) {
       .channels { gap: 8px; }
@@ -252,7 +259,12 @@
         <button class="news-button bottom-stop" id="radio-stop" type="button">■ Stoppa</button>
       </div>
       <div class="bottom-news" id="bottom-news" hidden>
-        <div class="bottom-news-controls"><button class="news-button" id="ekot-toggle" type="button">⏸ Pausa</button><button class="news-button bottom-stop" id="ekot-stop" type="button">■ Stoppa</button></div>
+        <div class="bottom-news-controls">
+          <button class="news-button" id="ekot-previous" type="button" aria-label="Föregående rubrik">← Föregående</button>
+          <button class="news-button" id="ekot-toggle" type="button">⏸ Pausa</button>
+          <button class="news-button bottom-stop" id="ekot-stop" type="button">■ Stoppa</button>
+          <button class="news-button" id="ekot-next" type="button" aria-label="Nästa rubrik">Nästa →</button>
+        </div>
         <div class="bottom-progress"><progress id="ekot-progress" max="1" value="0"></progress><span id="ekot-progress-label">Väntar på rubriker</span></div>
       </div>
     </div>
@@ -346,6 +358,8 @@
     const ekotFeed = "https://api.sr.se/api/rss/program/83";
     const ekotStatus = document.getElementById("ekot-status");
     const ekotFetch = document.getElementById("fetch-ekot");
+    const ekotPrevious = document.getElementById("ekot-previous");
+    const ekotNext = document.getElementById("ekot-next");
     const ekotStop = document.getElementById("ekot-stop");
     const ekotToggle = document.getElementById("ekot-toggle");
     const ekotProgress = document.getElementById("ekot-progress");
@@ -450,6 +464,8 @@
       ekotIndex = 0;
       ekotToggle.disabled = true;
       ekotToggle.textContent = "⏸ Pausa";
+      ekotPrevious.disabled = true;
+      ekotNext.disabled = true;
       ekotStop.disabled = true;
       ekotFetch.disabled = false;
       ekotStatus.textContent = message;
@@ -483,6 +499,8 @@
       }
 
       ekotIndex = index;
+      ekotPrevious.disabled = index === 0;
+      ekotNext.disabled = index >= ekotQueue.length - 1;
       const text = ekotQueue[index].normalize("NFC").toUpperCase()
         .replace(/[^A-Z0-9ÅÄÖ .,?!:;()'\/-]/g, "")
         .replace(/\s+/g, " ").trim();
@@ -705,6 +723,18 @@
       ekotProgress.value = 0;
       ekotProgressLabel.textContent = "Stoppad";
       stopEkot("Spellistan stoppad.");
+    });
+
+    ekotPrevious.addEventListener("click", () => {
+      if (ekotIndex > 0 && ekotQueue.length && ekotAudioContext) {
+        playEkotHeadline(ekotIndex - 1, ekotRun, true);
+      }
+    });
+
+    ekotNext.addEventListener("click", () => {
+      if (ekotIndex < ekotQueue.length - 1 && ekotQueue.length && ekotAudioContext) {
+        playEkotHeadline(ekotIndex + 1, ekotRun, true);
+      }
     });
   </script>
 </body>
